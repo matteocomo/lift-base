@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mappa — LiftBase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            alpine: { bg: '#F4F6F9', card: '#FFFFFF', border: '#E2E8F0', primary: '#0F4C81', primaryHover: '#0A3A63', ice: '#38BDF8', dark: '#0F172A', muted: '#64748B' },
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="css/stile.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-200 selection:text-slate-900">
+
+  <header id="testata"></header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Mappa</h1>
+    <p id="sottotitolo" class="text-sm text-slate-500 mt-1"></p>
+
+    <div id="vuota" class="hidden mt-5 bg-white border border-dashed border-slate-300 rounded-xl p-10 text-center">
+      <p class="text-sm text-slate-500">Nessun impianto geolocalizzato al momento.</p>
+      <a href="index.html#archivio" class="inline-block mt-4 px-4 py-2 rounded-lg bg-[#0F4C81] text-white text-sm font-semibold hover:bg-[#0A3A63] transition">Cerca nell'archivio</a>
+    </div>
+
+    <div id="mappa" class="mt-5 h-[70vh] rounded-xl border border-slate-200 overflow-hidden"></div>
+  </main>
+
+  <footer id="piede"></footer>
+
+  <script src="js/dati.js"></script>
+  <script src="js/comune.js"></script>
+  <script src="js/coordinate.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    LB.montaTestata('mappa');
+
+    const punti = Object.keys(COORDINATE)
+      .map((id) => ({ impianto: IMPIANTI.find((i) => i.id === id), coord: COORDINATE[id] }))
+      .filter((p) => p.impianto && p.coord && p.coord.length === 2);
+
+    document.getElementById('sottotitolo').textContent = punti.length
+      ? `${punti.length} impianti geolocalizzati`
+      : 'Nessun impianto geolocalizzato';
+
+    if (!punti.length) {
+      document.getElementById('vuota').classList.remove('hidden');
+      document.getElementById('mappa').classList.add('hidden');
+    } else {
+      const mappa = L.map('mappa').setView([42.5, 12.5], 6);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; OpenStreetMap',
+      }).addTo(mappa);
+
+      punti.forEach((p) => {
+        const i = p.impianto;
+        L.marker([p.coord[0], p.coord[1]])
+          .addTo(mappa)
+          .bindPopup(
+            `<strong>${LB.esc(i.nome)}</strong><br />${LB.esc(i.luogo)}<br />${LB.esc(i.tipo || '')}<br />
+             <a href="${LB.linkImpianto(i.id)}">Apri la scheda</a>`
+          );
+      });
+    }
+  </script>
+</body>
+</html>

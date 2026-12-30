@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Statistiche — LiftBase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            alpine: { bg: '#F4F6F9', card: '#FFFFFF', border: '#E2E8F0', primary: '#0F4C81', primaryHover: '#0A3A63', ice: '#38BDF8', dark: '#0F172A', muted: '#64748B' },
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="css/stile.css" />
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-200 selection:text-slate-900">
+
+  <header id="testata"></header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Statistiche e primati</h1>
+    <p id="sottotitolo" class="text-sm text-slate-500 mt-1"></p>
+
+    <div id="numeri" class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+    <section class="mt-8">
+      <h2 class="text-lg font-bold text-slate-900">Impianti per stato</h2>
+      <div id="perStato" class="mt-3"></div>
+    </section>
+
+    <section class="mt-8">
+      <h2 class="text-lg font-bold text-slate-900">Impianti per categoria</h2>
+      <div id="perCategoria" class="mt-3"></div>
+    </section>
+
+    <section class="mt-8">
+      <h2 class="text-lg font-bold text-slate-900">Impianti per regione</h2>
+      <div id="perRegione" class="mt-3"></div>
+    </section>
+
+    <section class="mt-8">
+      <h2 class="text-lg font-bold text-slate-900">Impianti per decennio di costruzione</h2>
+      <p class="text-sm text-slate-500 mt-0.5">Gli impianti senza anno di costruzione non compaiono.</p>
+      <div id="perDecennio" class="mt-3"></div>
+    </section>
+
+    <section class="mt-8">
+      <h2 class="text-lg font-bold text-slate-900">Primati</h2>
+      <div id="primati" class="mt-3 space-y-2.5"></div>
+    </section>
+
+    <section class="mt-8 mb-4">
+      <h2 class="text-lg font-bold text-slate-900">Sigle degli impianti</h2>
+      <p class="text-sm text-slate-500 mt-0.5">Il numero davanti alla sigla indica i posti per veicolo.</p>
+      <div id="sigle" class="mt-3"></div>
+    </section>
+  </main>
+
+  <footer id="piede"></footer>
+
+  <script src="js/dati.js"></script>
+  <script src="js/comune.js"></script>
+  <script>
+    LB.montaTestata('statistiche');
+    const n = (v) => Number(v).toLocaleString('it-IT');
+    const tot = IMPIANTI.length;
+    const inServizio = (i) => i.gruppo === 'In servizio';
+
+    document.getElementById('sottotitolo').textContent = `${n(tot)} impianti in archivio`;
+
+    function conta(chiave) {
+      const c = {};
+      IMPIANTI.forEach((i) => {
+        const v = i[chiave];
+        if (v) c[v] = (c[v] || 0) + 1;
+      });
+      return c;
+    }
+
+    function tabella(intestazioni, righe, destra) {
+      const allinea = destra || intestazioni.map((_, k) => k > 0);
+      const classe = (k) => (allinea[k] ? 'text-right font-mono whitespace-nowrap' : 'text-left');
+      return `<div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+              <tr>${intestazioni
+                .map((h, k) => `<th class="px-4 py-2.5 ${allinea[k] ? 'text-right' : 'text-left'} font-semibold whitespace-nowrap">${h}</th>`)
+                .join('')}</tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${righe
+                .map((r) => `<tr class="even:bg-slate-50/70">${r.map((c, k) => `<td class="px-4 py-2 ${classe(k)}">${c}</td>`).join('')}</tr>`)
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+    }
+
+    function barra(valore, massimo) {
+      const q = massimo ? Math.round((valore / massimo) * 100) : 0;
+      return `<span class="inline-flex items-center gap-2 justify-end">
+        <span class="hidden sm:block w-24 h-1.5 bg-slate-100 rounded"><span class="block h-1.5 bg-[#0F4C81] rounded" style="width:${q}%"></span></span>
+        <span>${n(valore)}</span>
+      </span>`;
+    }
+    /* numeri in testa */
+    document.getElementById('numeri').innerHTML = [
+      ['Impianti in archivio', tot, 'text-white'],
+      ['In servizio', IMPIANTI.filter(inServizio).length, 'text-emerald-300'],
+      ['Fuori servizio', IMPIANTI.filter((i) => !inServizio(i)).length, 'text-amber-300'],
+      ['Seggiovie', IMPIANTI.filter((i) => i.cat === 'Seggiovie fisse' || i.cat === 'Seggiovie ad ammorsamento automatico').length, 'text-white'],
+    ]
+      .map(
+        ([k, v, colore]) => `<div class="bg-gradient-to-br from-[#0B2E4F] via-[#0F4C81] to-[#163F66] text-white border border-slate-800/30 rounded-xl p-3.5">
+          <div class="text-[11px] uppercase tracking-wider text-sky-200 font-medium">${k}</div>
+          <div class="font-mono text-xl sm:text-2xl font-bold ${colore} mt-0.5">${n(v)}</div>
+        </div>`
+      )
+      .join('');
+
+    /* per stato */
+    const perStato = conta('gruppo');
+    document.getElementById('perStato').innerHTML = tabella(
+      ['Stato', 'Impianti'],
+      ['In servizio', 'Sostituito', 'Demolito', 'Dismesso']
+        .filter((g) => perStato[g])
+        .map((g) => [LB.badgeStato(g), n(perStato[g])])
+    );
+
+    /* per categoria */
+    const perCat = conta('cat');
+    const maxCat = Math.max(...Object.values(perCat));
+    const inServizioPerCat = {};
+    IMPIANTI.filter(inServizio).forEach((i) => {
+      inServizioPerCat[i.cat] = (inServizioPerCat[i.cat] || 0) + 1;
+    });
+    document.getElementById('perCategoria').innerHTML = tabella(
+      ['Categoria', 'In servizio', 'Totale'],
+      Object.keys(perCat)
+        .sort((a, b) => perCat[b] - perCat[a])
+        .map((c) => [LB.esc(c), n(inServizioPerCat[c] || 0), barra(perCat[c], maxCat)])
+    );
+
+    /* per regione */
+    const perReg = conta('reg');
+    const inServizioPerReg = {};
+    IMPIANTI.filter(inServizio).forEach((i) => {
+      if (i.reg) inServizioPerReg[i.reg] = (inServizioPerReg[i.reg] || 0) + 1;
+    });
+    document.getElementById('perRegione').innerHTML = tabella(
+      ['Regione', 'In servizio', 'Totale'],
+      Object.keys(perReg)
+        .sort((a, b) => perReg[b] - perReg[a])
+        .map((r) => [LB.esc(r), n(inServizioPerReg[r] || 0), n(perReg[r])])
+    );
+
+    /* per decennio di costruzione */
+    const perDec = {};
+    IMPIANTI.forEach((i) => {
+      if (!i.da) return;
+      const d = Math.floor(i.da / 10) * 10;
+      perDec[d] = (perDec[d] || 0) + 1;
+    });
+    const maxDec = Math.max(...Object.values(perDec));
+    document.getElementById('perDecennio').innerHTML = tabella(
+      ['Decennio', 'Impianti'],
+      Object.keys(perDec)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .map((d) => [`${d}–${d + 9}`, barra(perDec[d], maxDec)])
+    );
+
+    /* primati */
+    const conAnno = IMPIANTI.filter((i) => i.da);
+    const piuVecchio = conAnno.reduce((a, b) => (b.da < a.da ? b : a));
+    const piuRecente = conAnno.reduce((a, b) => (b.da > a.da ? b : a));
+    const servizioVecchio = conAnno.filter(inServizio).reduce((a, b) => (b.da < a.da ? b : a));
+
+    const principale = (chiave) => {
+      const c = conta(chiave);
+      const v = Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b, 'it'))[0];
+      return [v, c[v]];
+    };
+    const [luogoTop, luogoN] = principale('luogo');
+    const [compTop, compN] = principale('comp');
+    const [costrTop, costrN] = principale('costr');
+    const [regTop, regN] = principale('reg');
+    const [catTop, catN] = principale('cat');
+
+    const imp = (i) =>
+      `<a class="text-[#0F4C81] font-semibold hover:underline" href="${LB.linkImpianto(i.id)}">${LB.esc(i.nome)}</a>`;
+
+    const primati = [
+      ['Impianto più antico in archivio', `${imp(piuVecchio)} — ${LB.esc(piuVecchio.luogo)}, ${piuVecchio.da}`],
+      ['Impianto in servizio più antico', `${imp(servizioVecchio)} — ${LB.esc(servizioVecchio.luogo)}, ${servizioVecchio.da}`],
+      ['Impianto più recente', `${imp(piuRecente)} — ${LB.esc(piuRecente.luogo)}, ${piuRecente.da}`],
+      ['Località con più impianti', `<a class="text-[#0F4C81] font-semibold hover:underline" href="${LB.linkLocalita(luogoTop)}">${LB.esc(luogoTop)}</a> — ${n(luogoN)}`],
+      ['Comprensorio con più impianti', `<a class="text-[#0F4C81] font-semibold hover:underline" href="${LB.linkComprensorio(compTop)}">${LB.esc(compTop)}</a> — ${n(compN)}`],
+      ['Costruttore con più impianti', `<a class="text-[#0F4C81] font-semibold hover:underline" href="${LB.linkCostruttore(costrTop)}">${LB.esc(costrTop)}</a> — ${n(costrN)}`],
+      ['Regione con più impianti', `${LB.esc(regTop)} — ${n(regN)}`],
+      ['Categoria più diffusa', `${LB.esc(catTop)} — ${n(catN)}`],
+    ];
+
+    document.getElementById('primati').innerHTML = primati
+      .map(
+        ([k, v]) => `<div class="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+          <span class="text-xs uppercase tracking-wider text-slate-500 font-semibold">${k}</span>
+          <span class="text-sm text-slate-800">${v}</span>
+        </div>`
+      )
+      .join('');
+
+    /* sigle */
+    const perSigla = {};
+    IMPIANTI.forEach((i) => {
+      const visti = new Set();
+      LB.spiegaTipo(i.tipo).forEach((v) => {
+        if (visti.has(v.sigla)) return;
+        visti.add(v.sigla);
+        perSigla[v.sigla] = (perSigla[v.sigla] || 0) + 1;
+      });
+    });
+    document.getElementById('sigle').innerHTML = tabella(
+      ['Sigla', 'Significato', 'Impianti'],
+      Object.keys(perSigla)
+        .sort((a, b) => perSigla[b] - perSigla[a])
+        .map((s) => [
+          `<span class="font-mono font-semibold text-[#0F4C81]">${s}</span>`,
+          LB.esc(LB.SIGLE[s] || 'sigla non in elenco'),
+          n(perSigla[s]),
+        ]),
+      [false, false, true]
+    );
+    // @@FINE@@
+  </script>
+</body>
+</html>

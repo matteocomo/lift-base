@@ -1,0 +1,12 @@
+# cache e file rigenerabili dagli script
+data/osm_aerialway.json
+data/coordinate_proposte.csv
+
+# Python
+__pycache__/
+*.pyc
+
+# file del sistema
+.directory
+.DS_Store
+Thumbs.db

@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiftBase — Archivio Tecnico Impianti a Fune Italiani</title>
+
+  <!-- Font Google: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            alpine: {
+              bg: '#F4F6F9',
+              card: '#FFFFFF',
+              border: '#E2E8F0',
+              primary: '#0F4C81',
+              primaryHover: '#0A3A63',
+              ice: '#38BDF8',
+              dark: '#0F172A',
+              muted: '#64748B',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Stili comuni -->
+  <link rel="stylesheet" href="css/stile.css" />
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-200 selection:text-slate-900">
+
+  <!-- 1. NAVBAR (generata da js/comune.js) -->
+  <header id="testata"></header>
+
+  <main id="top" class="flex-1">
+    <!-- 2. HERO -->
+    <section class="relative bg-gradient-to-br from-[#0B2E4F] via-[#0F4C81] to-[#163F66] text-white border-b border-slate-800/30 overflow-hidden">
+      <div class="absolute inset-0 hero-grid-pattern pointer-events-none"></div>
+      <div class="absolute -top-24 -right-24 w-96 h-96 bg-sky-400/15 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12">
+        <div class="max-w-3xl">
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
+            L'archivio tecnico degli impianti a fune italiani
+          </h1>
+          <p class="mt-2.5 text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">
+            Impianti attivi e storici, località per località: tipo, costruttore, anni di esercizio.
+          </p>
+        </div>
+
+        <!-- Barra di ricerca con suggerimenti -->
+        <div class="mt-6 max-w-4xl">
+          <div class="relative">
+            <div class="flex items-center bg-white rounded-xl shadow-lg border border-slate-200/80 focus-within:ring-2 focus-within:ring-[#38BDF8] transition">
+              <div class="pl-4 pr-2 text-slate-400">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </div>
+              <input
+                id="searchInput"
+                type="text"
+                autocomplete="off"
+                role="combobox"
+                aria-expanded="false"
+                aria-controls="suggestions"
+                placeholder="Cerca per nome, località, comprensorio, costruttore o codice (es. 8-MGD, Canazei, Leitner)..."
+                class="w-full py-3.5 sm:py-4 pr-20 bg-transparent text-slate-900 placeholder:text-slate-400 text-sm sm:text-base focus:outline-none"
+              />
+              <button
+                id="clearSearchBtn"
+                type="button"
+                class="hidden absolute right-3 px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors"
+              >
+                Pulisci
+              </button>
+            </div>
+            <div id="suggestions" class="hidden absolute left-0 right-0 top-full mt-2 z-30 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden"></div>
+          </div>
+        </div>
+
+        <!-- Filtri rapidi a chip per categoria -->
+        <div class="mt-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="quickChips"></div>
+
+        <!-- Statistiche -->
+        <div class="mt-6 pt-5 border-t border-white/15 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-4xl">
+          <div class="bg-white/10 backdrop-blur-sm border border-white/10 rounded-lg px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-sky-200 font-medium">Impianti in archivio</div>
+            <div id="statTotal" class="font-mono text-xl sm:text-2xl font-bold text-white mt-0.5">0</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-sm border border-white/10 rounded-lg px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-emerald-200 font-medium">In servizio</div>
+            <div id="statActive" class="font-mono text-xl sm:text-2xl font-bold text-emerald-300 mt-0.5">0</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-sm border border-white/10 rounded-lg px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-amber-200 font-medium">Fuori servizio</div>
+            <div id="statHistoric" class="font-mono text-xl sm:text-2xl font-bold text-amber-300 mt-0.5">0</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-sm border border-white/10 rounded-lg px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-sky-200 font-medium">Regioni</div>
+            <div id="statRegions" class="font-mono text-xl sm:text-2xl font-bold text-white mt-0.5">0</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ARCHIVIO -->
+    <section id="archivio" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+
+      <!-- Toolbar di filtro e ordinamento -->
+      <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Catalogo impianti</h2>
+          <span id="resultsCount" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            0 risultati
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Filtro Stato -->
+          <div class="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200" role="group" aria-label="Filtro stato impianto">
+            <button type="button" data-stato="Tutti" class="stato-btn px-3 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition">
+              Tutti
+            </button>
+            <button type="button" data-stato="In servizio" class="stato-btn px-3 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">
+              In servizio
+            </button>
+            <button type="button" data-stato="Storico" class="stato-btn px-3 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">
+              Fuori servizio
+            </button>
+          </div>
+
+          <select id="regionSelect" aria-label="Filtra per regione" class="selettore">
+            <option value="Tutte">Tutte le regioni</option>
+          </select>
+
+          <select id="provinceSelect" aria-label="Filtra per provincia" class="selettore">
+            <option value="Tutte">Tutte le province</option>
+          </select>
+
+          <select id="decadeSelect" aria-label="Filtra per decennio di costruzione" class="selettore">
+            <option value="Tutti">Tutti gli anni</option>
+          </select>
+
+          <select id="sortSelect" aria-label="Ordina risultati" class="selettore">
+            <option value="nome">Ordina: Nome (A-Z)</option>
+            <option value="recenti">Ordina: Anno (recenti)</option>
+            <option value="storici">Ordina: Anno (più vecchi)</option>
+            <option value="luogo">Ordina: Località (A-Z)</option>
+          </select>
+
+          <!-- Vista: caselle, righe o tabella -->
+          <div class="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200" role="group" aria-label="Modalità di visualizzazione">
+            <button type="button" data-vista="caselle" class="vista-btn px-2 py-1 rounded-md transition" title="Caselle" aria-label="Vista a caselle">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
+              </svg>
+            </button>
+            <button type="button" data-vista="righe" class="vista-btn px-2 py-1 rounded-md transition" title="Righe" aria-label="Vista a righe">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 6h12" /><path d="M9 12h12" /><path d="M9 18h12" />
+                <circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" />
+              </svg>
+            </button>
+            <button type="button" data-vista="tabella" class="vista-btn px-2 py-1 rounded-md transition" title="Tabella" aria-label="Vista a tabella">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18" /><path d="M10 4v16" />
+              </svg>
+            </button>
+          </div>
+
+          <button type="button" id="resetFiltersBtn" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs sm:text-sm font-medium text-slate-600 hover:text-[#0F4C81] hover:border-sky-300 hover:bg-sky-50 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Griglia Card -->
+      <div id="liftsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- Stato vuoto -->
+      <div id="emptyState" class="hidden bg-white border border-dashed border-slate-300 rounded-xl p-10 text-center">
+        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+        </div>
+        <h3 class="text-base font-bold text-slate-800">Nessun impianto trovato</h3>
+        <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+          Prova a modificare i termini di ricerca oppure a reimpostare i filtri per categoria, stato, regione o anni.
+        </p>
+        <button type="button" id="emptyResetBtn" class="mt-4 px-4 py-2 rounded-lg bg-[#0F4C81] text-white text-sm font-semibold hover:bg-[#0A3A63] transition">
+          Mostra tutti gli impianti
+        </button>
+      </div>
+
+      <!-- Paginazione -->
+      <div id="moreWrap" class="hidden mt-6 text-center">
+        <button type="button" id="moreBtn" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:border-[#0F4C81] hover:text-[#0F4C81] transition">
+          Mostra altri
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. COSTRUTTORI -->
+    <section id="costruttori" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Costruttori principali</h2>
+          <p class="text-sm text-slate-500">Clicca su un costruttore per vedere tutti i suoi impianti.</p>
+        </div>
+        <a href="costruttore.html" id="allBrands" class="text-sm font-semibold text-[#0F4C81] hover:underline">Tutti i costruttori</a>
+      </div>
+      <div id="manufacturersGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5"></div>
+    </section>
+
+    <!-- 5. ALTRI PERCORSI -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-12">
+      <div id="altriPercorsi" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- FOOTER (generato da js/comune.js) -->
+  <footer id="piede"></footer>
+
+  <script src="js/dati.js"></script>
+  <script src="js/comune.js"></script>
+  <script>
+    /* ------------------------------------------------------------------
+     * 1. DATI E STATO DEI FILTRI
+     * ------------------------------------------------------------------ */
+    const impianti = IMPIANTI;
+    const PER_PAGINA = 60;
+
+    // testi per la ricerca libera (una riga per impianto)
+    const testi = impianti.map((i) =>
+      [i.nome, i.luogo, i.pr, i.reg, i.cat, i.tipo, i.costr, i.comp, i.zona, i.resort, i.da, i.stato]
+        .join(' ')
+        .toLowerCase()
+    );
+
+    const filtri = {
+      testo: '',
+      cat: 'Tutte',
+      stato: 'Tutti',
+      regione: 'Tutte',
+      provincia: 'Tutte',
+      decennio: 'Tutti',
+      ordine: 'nome',
+    };
+    let mostrati = PER_PAGINA;
+
+    // vista: caselle (predefinita), righe o tabella; la scelta si ricorda
+    const VISTE = {
+      caselle: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5',
+      righe: 'grid grid-cols-1 lg:grid-cols-2 gap-2.5',
+      tabella: 'block',
+    };
+    let vista = 'caselle';
+    try {
+      const salvata = localStorage.getItem('liftbase-vista');
+      if (salvata && VISTE[salvata]) vista = salvata;
+    } catch (e) {
+      /* localStorage non disponibile: resta la vista a caselle */
+    }
+    const vistaDaUrl = LB.parametro('vista');
+    if (vistaDaUrl && VISTE[vistaDaUrl]) vista = vistaDaUrl;
+
+    const liftsGrid = document.getElementById('liftsGrid');
+    const emptyState = document.getElementById('emptyState');
+    const resultsCount = document.getElementById('resultsCount');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const suggestions = document.getElementById('suggestions');
+    const regionSelect = document.getElementById('regionSelect');
+    const provinceSelect = document.getElementById('provinceSelect');
+    const decadeSelect = document.getElementById('decadeSelect');
+    const sortSelect = document.getElementById('sortSelect');
+    const moreWrap = document.getElementById('moreWrap');
+    const moreBtn = document.getElementById('moreBtn');
+    const manufacturersGrid = document.getElementById('manufacturersGrid');
+    const quickChips = document.getElementById('quickChips');
+
+    /* ------------------------------------------------------------------
+     * 2. FILTRO E ORDINAMENTO
+     * ------------------------------------------------------------------ */
+    function filtrati() {
+      const parole = filtri.testo.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const out = impianti.filter((i, n) => {
+        if (parole.length && !parole.every((p) => testi[n].includes(p))) return false;
+        if (filtri.cat !== 'Tutte' && i.cat !== filtri.cat) return false;
+        if (filtri.stato === 'In servizio' && i.gruppo !== 'In servizio') return false;
+        if (filtri.stato === 'Storico' && i.gruppo === 'In servizio') return false;
+        if (filtri.regione !== 'Tutte' && i.reg !== filtri.regione) return false;
+        if (filtri.provincia !== 'Tutte' && i.pr !== filtri.provincia) return false;
+        if (filtri.decennio !== 'Tutti') {
+          const d = Number(filtri.decennio);
+          if (!i.da || i.da < d || i.da > d + 9) return false;
+        }
+        return true;
+      });
+
+      const perNome = (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'it');
+      if (filtri.ordine === 'luogo') {
+        out.sort((a, b) => String(a.luogo || '').localeCompare(String(b.luogo || ''), 'it') || perNome(a, b));
+      } else if (filtri.ordine === 'recenti') {
+        out.sort((a, b) => (b.da || -1) - (a.da || -1) || perNome(a, b));
+      } else if (filtri.ordine === 'storici') {
+        out.sort((a, b) => (a.da || 9999) - (b.da || 9999) || perNome(a, b));
+      } else {
+        out.sort(perNome);
+      }
+      return out;
+    }
+
+    /* ------------------------------------------------------------------
+     * 3. RENDERING
+     * ------------------------------------------------------------------ */
+    function tabellaArchivio(lista) {
+      return `<div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+              <tr>
+                <th class="px-4 py-2.5 text-left font-semibold">Nome</th>
+                <th class="px-4 py-2.5 text-left font-semibold">Località</th>
+                <th class="px-4 py-2.5 text-left font-semibold">Tipo</th>
+                <th class="px-4 py-2.5 text-left font-semibold">Costruttore</th>
+                <th class="px-4 py-2.5 text-left font-semibold">Anni</th>
+                <th class="px-4 py-2.5 text-right font-semibold">Stato</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${lista
+                .map(
+                  (i) => `<tr class="even:bg-slate-50/70 hover:bg-sky-50/70 cursor-pointer" data-vai="${LB.linkImpianto(i.id)}">
+                    <td class="px-4 py-2.5 font-semibold text-slate-900">
+                      <a class="hover:text-[#0F4C81]" href="${LB.linkImpianto(i.id)}">${LB.esc(i.nome || 'Senza nome')}</a>
+                    </td>
+                    <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">${LB.esc(i.luogo)}${i.pr ? ` (${LB.esc(i.pr)})` : ''}</td>
+                    <td class="px-4 py-2.5 font-mono text-slate-700 whitespace-nowrap">${LB.esc(i.tipo || '—')}</td>
+                    <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">${LB.esc(i.costr || '—')}</td>
+                    <td class="px-4 py-2.5 font-mono text-slate-600 whitespace-nowrap">${LB.esc(LB.anni(i) || '—')}</td>
+                    <td class="px-4 py-2.5 text-right whitespace-nowrap">${LB.badgeStato(i.gruppo)}</td>
+                  </tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+    }
+
+    function render() {
+      const lista = filtrati();
+      resultsCount.textContent = `${lista.length} ${lista.length === 1 ? 'risultato' : 'risultati'}`;
+
+      if (!lista.length) {
+        liftsGrid.className = VISTE[vista];
+        liftsGrid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        moreWrap.classList.add('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      const visibili = lista.slice(0, mostrati);
+      liftsGrid.className = VISTE[vista];
+      if (vista === 'tabella') {
+        liftsGrid.innerHTML = tabellaArchivio(visibili);
+      } else if (vista === 'righe') {
+        liftsGrid.innerHTML = visibili.map((i) => LB.riga(i, true)).join('');
+      } else {
+        liftsGrid.innerHTML = visibili.map((i) => LB.card(i)).join('');
+      }
+
+      const restano = lista.length - mostrati;
+      moreWrap.classList.toggle('hidden', restano <= 0);
+      if (restano > 0) moreBtn.textContent = `Mostra altri ${Math.min(PER_PAGINA, restano)}`;
+    }
+    /* ------------------------------------------------------------------
+     * 4. STATISTICHE, CHIP, TENDINE, COSTRUTTORI
+     * ------------------------------------------------------------------ */
+    function contaPer(chiave) {
+      const conta = {};
+      impianti.forEach((i) => {
+        const v = i[chiave];
+        if (v) conta[v] = (conta[v] || 0) + 1;
+      });
+      return conta;
+    }
+
+    function popolaChip() {
+      const conta = contaPer('cat');
+      const cats = Object.keys(conta).sort((a, b) => conta[b] - conta[a]);
+      quickChips.innerHTML = ['Tutte', ...cats]
+        .map(
+          (c) =>
+            `<button type="button" data-cat="${LB.esc(c)}" class="chip-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-colors">${
+              c === 'Tutte' ? 'Tutte' : `${LB.esc(c)} <span class="font-mono text-[11px] opacity-70">${conta[c]}</span>`
+            }</button>`
+        )
+        .join('');
+      quickChips.querySelectorAll('.chip-btn').forEach((b) =>
+        b.addEventListener('click', () => {
+          filtri.cat = b.getAttribute('data-cat');
+          mostrati = PER_PAGINA;
+          syncChipUI();
+          render();
+        })
+      );
+      syncChipUI();
+    }
+
+    function syncChipUI() {
+      quickChips.querySelectorAll('.chip-btn').forEach((b) => {
+        b.className =
+          b.getAttribute('data-cat') === filtri.cat
+            ? 'chip-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold border transition-colors bg-[#38BDF8] text-slate-950 border-[#38BDF8]'
+            : 'chip-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-colors bg-white/10 text-white border-white/20 hover:bg-white/20';
+      });
+    }
+
+    function popolaRegioni() {
+      const regioni = Object.keys(contaPer('reg')).sort((a, b) => a.localeCompare(b, 'it'));
+      regionSelect.innerHTML =
+        `<option value="Tutte">Tutte le regioni</option>` +
+        regioni.map((r) => `<option value="${LB.esc(r)}">${LB.esc(r)}</option>`).join('');
+      regionSelect.value = regioni.includes(filtri.regione) ? filtri.regione : 'Tutte';
+      filtri.regione = regionSelect.value;
+    }
+
+    function popolaProvince() {
+      const usate = new Set(
+        impianti.filter((i) => filtri.regione === 'Tutte' || i.reg === filtri.regione).map((i) => i.pr).filter(Boolean)
+      );
+      const lista = [...usate].sort();
+      provinceSelect.innerHTML =
+        `<option value="Tutte">Tutte le province</option>` + lista.map((p) => `<option value="${p}">${p}</option>`).join('');
+      provinceSelect.value = lista.includes(filtri.provincia) ? filtri.provincia : 'Tutte';
+      filtri.provincia = provinceSelect.value;
+    }
+
+    function popolaDecenni() {
+      const anni = impianti.map((i) => i.da).filter(Boolean);
+      const min = Math.floor(Math.min(...anni) / 10) * 10;
+      const max = Math.floor(Math.max(...anni) / 10) * 10;
+      let html = `<option value="Tutti">Tutti gli anni</option>`;
+      for (let d = min; d <= max; d += 10) html += `<option value="${d}">${d}–${d + 9}</option>`;
+      decadeSelect.innerHTML = html;
+    }
+
+    function popolaNumeri() {
+      const attivi = impianti.filter((i) => i.gruppo === 'In servizio').length;
+      document.getElementById('statTotal').textContent = impianti.length.toLocaleString('it-IT');
+      document.getElementById('statActive').textContent = attivi.toLocaleString('it-IT');
+      document.getElementById('statHistoric').textContent = (impianti.length - attivi).toLocaleString('it-IT');
+      document.getElementById('statRegions').textContent = Object.keys(contaPer('reg')).length;
+    }
+
+    function popolaCostruttori() {
+      const conta = contaPer('costr');
+      const brands = Object.keys(conta)
+        .sort((a, b) => conta[b] - conta[a] || a.localeCompare(b, 'it'))
+        .slice(0, 6);
+      manufacturersGrid.innerHTML = brands
+        .map(
+          (b) => `
+          <a href="${LB.linkCostruttore(b)}" class="brand-btn group text-left bg-white border border-slate-200 hover:border-[#0F4C81] rounded-xl p-4 shadow-sm transition-all">
+            <div class="text-sm font-bold text-slate-900 group-hover:text-[#0F4C81] transition-colors">${LB.esc(b)}</div>
+            <div class="mt-1 flex items-center justify-between text-xs text-slate-500">
+              <span class="font-mono">${conta[b]} ${conta[b] === 1 ? 'impianto' : 'impianti'}</span>
+              <span class="text-sky-600 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+            </div>
+          </a>`
+        )
+        .join('');
+      document.getElementById('allBrands').textContent = `Tutti i costruttori (${Object.keys(conta).length})`;
+    }
+
+    function popolaPercorsi() {
+      const voci = [
+        ['localita.html', 'Località', Object.keys(contaPer('luogo')).length, 'Impianti raggruppati per località'],
+        ['comprensorio.html', 'Comprensori', Object.keys(contaPer('comp')).length, 'Impianti raggruppati per comprensorio'],
+        ['statistiche.html', 'Statistiche', null, 'Conteggi per categoria, regione, decennio e primati'],
+        ['mappa.html', 'Mappa', null, 'Impianti geolocalizzati su carta'],
+      ];
+      document.getElementById('altriPercorsi').innerHTML = voci
+        .map(
+          ([href, titolo, numero, testo]) => `
+          <a href="${href}" class="group bg-white border border-slate-200 hover:border-[#0F4C81] rounded-xl p-4 shadow-sm transition-all">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-sm font-bold text-slate-900 group-hover:text-[#0F4C81] transition-colors">${titolo}</span>
+              ${numero != null ? `<span class="font-mono text-xs text-slate-500">${numero.toLocaleString('it-IT')}</span>` : ''}
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">${testo}</p>
+          </a>`
+        )
+        .join('');
+    }
+    /* ------------------------------------------------------------------
+     * 5. SUGGERIMENTI DI RICERCA
+     * ------------------------------------------------------------------ */
+    let suggeriti = [];
+    let indiceSuggerito = -1;
+
+    function chiudiSuggerimenti() {
+      suggestions.classList.add('hidden');
+      suggestions.innerHTML = '';
+      suggeriti = [];
+      indiceSuggerito = -1;
+      searchInput.setAttribute('aria-expanded', 'false');
+    }
+
+    function mostraSuggerimenti(testo) {
+      const q = testo.trim().toLowerCase();
+      if (q.length < 2) return chiudiSuggerimenti();
+
+      const trovati = [];
+      let quantiImpianti = 0;
+      let quanteLocalita = 0;
+      for (const i of impianti) {
+        if (quantiImpianti < 5 && i.nome && i.nome.toLowerCase().includes(q) && !trovati.some((s) => s.testo === i.nome)) {
+          trovati.push({ gruppo: 'Impianti', testo: i.nome, extra: `${i.luogo}${i.pr ? ` (${i.pr})` : ''}` });
+          quantiImpianti++;
+        }
+        if (quanteLocalita < 3 && i.luogo && i.luogo.toLowerCase().includes(q) && !trovati.some((s) => s.testo === i.luogo)) {
+          trovati.push({ gruppo: 'Località', testo: i.luogo, extra: i.reg });
+          quanteLocalita++;
+        }
+        if (quantiImpianti >= 5 && quanteLocalita >= 3) break;
+      }
+      if (!trovati.length) return chiudiSuggerimenti();
+
+      suggeriti = trovati;
+      indiceSuggerito = -1;
+      let html = '';
+      let gruppo = '';
+      trovati.forEach((s, n) => {
+        if (s.gruppo !== gruppo) {
+          gruppo = s.gruppo;
+          html += `<div class="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider text-slate-400 font-semibold${n ? ' border-t border-slate-100' : ''}">${gruppo}</div>`;
+        }
+        html += `<button type="button" data-sug="${n}" class="suggerimento w-full text-left px-3 py-2 hover:bg-sky-50 flex items-baseline justify-between gap-3">
+            <span class="text-sm text-slate-800">${LB.esc(s.testo)}</span>
+            <span class="text-xs text-slate-400 font-mono truncate">${LB.esc(s.extra)}</span>
+          </button>`;
+      });
+      suggestions.innerHTML = html;
+      suggestions.classList.remove('hidden');
+      searchInput.setAttribute('aria-expanded', 'true');
+      suggestions.querySelectorAll('.suggerimento').forEach((b) =>
+        b.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          scegliSuggerimento(Number(b.getAttribute('data-sug')));
+        })
+      );
+    }
+
+    function scegliSuggerimento(n) {
+      const s = suggeriti[n];
+      if (!s) return;
+      searchInput.value = s.testo;
+      filtri.testo = s.testo;
+      mostrati = PER_PAGINA;
+      clearSearchBtn.classList.remove('hidden');
+      chiudiSuggerimenti();
+      render();
+      document.getElementById('archivio').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function evidenziaSuggerimento(n) {
+      const voci = suggestions.querySelectorAll('.suggerimento');
+      if (!voci.length) return;
+      indiceSuggerito = (n + voci.length) % voci.length;
+      voci.forEach((b, k) => {
+        b.className =
+          'suggerimento w-full text-left px-3 py-2 flex items-baseline justify-between gap-3 ' +
+          (k === indiceSuggerito ? 'bg-sky-100' : 'hover:bg-sky-50');
+      });
+    }
+    /* ------------------------------------------------------------------
+     * 6. EVENTI
+     * ------------------------------------------------------------------ */
+    function syncStatoUI() {
+      document.querySelectorAll('.stato-btn').forEach((b) => {
+        b.className =
+          b.getAttribute('data-stato') === filtri.stato
+            ? 'stato-btn px-3 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition'
+            : 'stato-btn px-3 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+    }
+
+    function syncVistaUI() {
+      document.querySelectorAll('.vista-btn').forEach((b) => {
+        b.className =
+          b.getAttribute('data-vista') === vista
+            ? 'vista-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm transition'
+            : 'vista-btn px-2 py-1 rounded-md text-slate-500 hover:text-slate-900 transition';
+      });
+    }
+
+    function cambiaVista(nuova) {
+      if (!VISTE[nuova]) return;
+      vista = nuova;
+      mostrati = PER_PAGINA;
+      try {
+        localStorage.setItem('liftbase-vista', vista);
+      } catch (e) {
+        /* niente da salvare */
+      }
+      syncVistaUI();
+      render();
+    }
+
+    function azzeraFiltri() {
+      filtri.testo = '';
+      filtri.cat = 'Tutte';
+      filtri.stato = 'Tutti';
+      filtri.regione = 'Tutte';
+      filtri.provincia = 'Tutte';
+      filtri.decennio = 'Tutti';
+      filtri.ordine = 'nome';
+      mostrati = PER_PAGINA;
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      sortSelect.value = 'nome';
+      decadeSelect.value = 'Tutti';
+      chiudiSuggerimenti();
+      popolaRegioni();
+      popolaProvince();
+      syncChipUI();
+      syncStatoUI();
+      render();
+    }
+
+    function applicaHash() {
+      if (location.hash === '#storico') {
+        filtri.stato = 'Storico';
+        mostrati = PER_PAGINA;
+        syncStatoUI();
+        render();
+        document.getElementById('archivio').scrollIntoView();
+      }
+    }
+
+    searchInput.addEventListener('input', (e) => {
+      filtri.testo = e.target.value;
+      mostrati = PER_PAGINA;
+      clearSearchBtn.classList.toggle('hidden', filtri.testo.length === 0);
+      render();
+      mostraSuggerimenti(filtri.testo);
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+      const aperto = !suggestions.classList.contains('hidden');
+      if (e.key === 'ArrowDown' && aperto) {
+        e.preventDefault();
+        evidenziaSuggerimento(indiceSuggerito + 1);
+      } else if (e.key === 'ArrowUp' && aperto) {
+        e.preventDefault();
+        evidenziaSuggerimento(indiceSuggerito - 1);
+      } else if (e.key === 'Enter' && aperto && indiceSuggerito >= 0) {
+        e.preventDefault();
+        scegliSuggerimento(indiceSuggerito);
+      } else if (e.key === 'Enter' && aperto) {
+        chiudiSuggerimenti();
+        document.getElementById('archivio').scrollIntoView({ behavior: 'smooth' });
+      } else if (e.key === 'Escape') {
+        chiudiSuggerimenti();
+      }
+    });
+
+    searchInput.addEventListener('focus', () => {
+      if (filtri.testo.trim().length >= 2) mostraSuggerimenti(filtri.testo);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!suggestions.contains(e.target) && e.target !== searchInput) chiudiSuggerimenti();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      filtri.testo = '';
+      mostrati = PER_PAGINA;
+      clearSearchBtn.classList.add('hidden');
+      chiudiSuggerimenti();
+      searchInput.focus();
+      render();
+    });
+
+    document.querySelectorAll('.stato-btn').forEach((b) =>
+      b.addEventListener('click', () => {
+        filtri.stato = b.getAttribute('data-stato');
+        mostrati = PER_PAGINA;
+        syncStatoUI();
+        render();
+      })
+    );
+
+    document.querySelectorAll('.vista-btn').forEach((b) =>
+      b.addEventListener('click', () => cambiaVista(b.getAttribute('data-vista')))
+    );
+
+    // nella vista a tabella tutta la riga apre la scheda
+    liftsGrid.addEventListener('click', (e) => {
+      const riga = e.target.closest('tr[data-vai]');
+      if (riga && !e.target.closest('a')) location.href = riga.getAttribute('data-vai');
+    });
+
+    regionSelect.addEventListener('change', (e) => {
+      filtri.regione = e.target.value;
+      mostrati = PER_PAGINA;
+      popolaProvince();
+      render();
+    });
+
+    provinceSelect.addEventListener('change', (e) => {
+      filtri.provincia = e.target.value;
+      mostrati = PER_PAGINA;
+      render();
+    });
+
+    decadeSelect.addEventListener('change', (e) => {
+      filtri.decennio = e.target.value;
+      mostrati = PER_PAGINA;
+      render();
+    });
+
+    sortSelect.addEventListener('change', (e) => {
+      filtri.ordine = e.target.value;
+      render();
+    });
+
+    moreBtn.addEventListener('click', () => {
+      mostrati += PER_PAGINA;
+      render();
+    });
+
+    document.getElementById('resetFiltersBtn').addEventListener('click', azzeraFiltri);
+    document.getElementById('emptyResetBtn').addEventListener('click', azzeraFiltri);
+    window.addEventListener('hashchange', applicaHash);
+
+    /* ------------------------------------------------------------------
+     * 7. AVVIO
+     * ------------------------------------------------------------------ */
+    LB.montaTestata('archivio');
+    popolaNumeri();
+    popolaChip();
+    popolaRegioni();
+    popolaProvince();
+    popolaDecenni();
+    popolaCostruttori();
+    popolaPercorsi();
+    [regionSelect, provinceSelect, decadeSelect, sortSelect].forEach(LB.selettoreSelect);
+    syncVistaUI();
+    render();
+    applicaHash();
+  </script>
+</body>
+</html>

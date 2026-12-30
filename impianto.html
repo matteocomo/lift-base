@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiftBase — Scheda impianto</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            alpine: {
+              bg: '#F4F6F9',
+              card: '#FFFFFF',
+              border: '#E2E8F0',
+              primary: '#0F4C81',
+              primaryHover: '#0A3A63',
+              ice: '#38BDF8',
+              dark: '#0F172A',
+              muted: '#64748B',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="stylesheet" href="css/stile.css" />
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-200 selection:text-slate-900">
+
+  <header id="testata"></header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <a href="index.html#archivio" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-[#0F4C81] transition-colors">
+      <span aria-hidden="true">←</span> Torna all'archivio
+    </a>
+
+    <div id="scheda" class="mt-4"></div>
+
+    <section id="sezioneLocalita" class="mt-8 hidden">
+      <h2 class="text-lg font-bold text-slate-900">Storia della località</h2>
+      <p id="sottotitoloLocalita" class="text-sm text-slate-500 mt-0.5"></p>
+      <div id="storiaLocalita" class="mt-4 space-y-2"></div>
+    </section>
+
+    <section id="sezioneVicini" class="mt-8 hidden">
+      <h2 class="text-lg font-bold text-slate-900">Altri impianti del comprensorio</h2>
+      <p id="sottotitoloVicini" class="text-sm text-slate-500 mt-0.5"></p>
+      <div id="impiantiVicini" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </section>
+  </main>
+
+  <footer id="piede"></footer>
+
+  <script src="js/dati.js"></script>
+  <script src="js/comune.js"></script>
+  <script src="js/coordinate.js"></script>
+  <script>
+    const id = LB.parametro('id');
+    const impianto = IMPIANTI.find((x) => x.id === id);
+    const scheda = document.getElementById('scheda');
+
+    LB.montaTestata('');
+
+    const num = (v) => (v == null ? '' : Number(v).toLocaleString('it-IT'));
+    const link = (href, testo) => `<a class="text-[#0F4C81] font-semibold hover:underline" href="${href}">${LB.esc(testo)}</a>`;
+
+    if (!impianto) {
+      scheda.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl p-8 text-center">
+        <h1 class="text-lg font-bold text-slate-900">Impianto non trovato</h1>
+        <p class="text-sm text-slate-500 mt-1">Il codice richiesto non corrisponde a nessun impianto in archivio.</p>
+        <a href="index.html#archivio" class="inline-block mt-4 px-4 py-2 rounded-lg bg-[#0F4C81] text-white text-sm font-semibold hover:bg-[#0A3A63] transition">Cerca nell'archivio</a>
+      </div>`;
+    } else {
+      disegnaScheda();
+      disegnaStoriaLocalita();
+      disegnaVicini();
+      disegnaMappa();
+    }
+
+    function disegnaScheda() {
+      const i = impianto;
+      document.title = `${i.nome} — LiftBase`;
+      const cat = i.cat || '';
+
+      const righe = [
+        ['Tipo', i.tipo],
+        ['Località', i.luogo],
+        ['Provincia', i.pr],
+        ['Regione', i.reg],
+        ['Comprensorio', i.comp],
+        ['Resort', i.resort],
+        ['Zona', i.zona],
+        ['Costruttore', i.costr],
+        ['Anno di costruzione', i.da],
+        ['Anno di dismissione', i.a],
+        ['Stato', i.stato],
+        ['Sostituito da', i.sost],
+        ['Lunghezza', i.lung ? `${num(i.lung)} m` : ''],
+        ['Dislivello', i.disl ? `${num(i.disl)} m` : ''],
+        ['Portata', i.portata ? `${num(i.portata)} p/h` : ''],
+        ['Posti', i.posti],
+        ['Fonte', i.fonte],
+      ].filter(([, v]) => v !== '' && v != null);
+
+      const kpi = [
+        ['Anni', LB.anni(i) || 'non disponibile'],
+        ['Tipo', i.tipo || 'non disponibile'],
+        ['Costruttore', i.costr || 'non disponibile'],
+        ['Comprensorio', i.comp || i.zona || 'non disponibile'],
+      ];
+
+      const banner = `<div class="relative px-6 py-6 bg-gradient-to-br ${LB.gradiente(cat)} text-white">
+          <div class="absolute inset-0 hero-grid-pattern opacity-60"></div>
+          <div class="relative">
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              ${LB.badgeStato(i.gruppo)}
+              <span class="px-2 py-0.5 rounded-md bg-white/15 border border-white/20 font-mono text-[11px] font-semibold">${LB.esc(i.tipo || '')}</span>
+              <span class="px-2 py-0.5 rounded-md bg-white/10 text-[11px] text-sky-100">${LB.esc(cat)}</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">${LB.esc(i.nome || 'Senza nome')}</h1>
+            <p class="text-sm text-sky-100 mt-0.5">${LB.esc(i.luogo)}${i.pr ? ` (${LB.esc(i.pr)})` : ''}${i.reg ? ` — ${LB.esc(i.reg)}` : ''}</p>
+          </div>
+        </div>`;
+
+      const bloccoKpi = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          ${kpi
+            .map(
+              ([k, v]) => `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">${k}</div>
+                <div class="font-mono text-sm sm:text-base font-bold text-[#0F4C81] mt-0.5 break-words">${LB.esc(v)}</div>
+              </div>`
+            )
+            .join('')}
+        </div>`;
+
+      const bloccoSigle = i.tipo
+        ? `<div>
+            <button type="button" id="btnSigle" class="text-xs font-semibold text-[#0F4C81] bg-sky-50 border border-sky-200 rounded-lg px-3 py-1.5 hover:bg-sky-100 transition-colors">
+              Che significa ${LB.esc(i.tipo)}?
+            </button>
+            <div id="spiegaSigle" class="hidden mt-2 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <ul class="list-disc pl-5 space-y-1">${LB.spiegazioneSigle(i.tipo)}</ul>
+            </div>
+          </div>`
+        : '';
+      const bloccoDati = `<div>
+          <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-2.5">Dati</h2>
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <table class="w-full text-sm">
+              <tbody class="divide-y divide-slate-200">
+                ${righe
+                  .map(
+                    ([k, v]) => `<tr class="even:bg-slate-50/70">
+                    <th class="w-2/5 px-4 py-2.5 text-left font-medium text-slate-500">${k}</th>
+                    <td class="px-4 py-2.5 text-slate-900 font-medium">${LB.esc(v)}</td>
+                  </tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+
+      const bloccoNote = i.note
+        ? `<div>
+            <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-2">Note</h2>
+            <p class="text-sm text-slate-700 leading-relaxed bg-slate-50 border border-slate-200 rounded-xl p-4">${LB.esc(i.note)}</p>
+          </div>`
+        : '';
+
+      const extra = [];
+      if (i.luogo) extra.push(link(LB.linkLocalita(i.luogo), `Tutti gli impianti di ${i.luogo}`));
+      if (i.costr) extra.push(link(LB.linkCostruttore(i.costr), `Tutti gli impianti ${i.costr}`));
+      if (i.comp) extra.push(link(LB.linkComprensorio(i.comp), `Comprensorio ${i.comp}`));
+      const bloccoLink = extra.length
+        ? `<div class="flex flex-wrap gap-x-5 gap-y-2 text-sm pt-1">${extra.map((e) => `<span>${e}</span>`).join('')}</div>`
+        : '';
+
+      scheda.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+        ${banner}
+        <div class="p-6 space-y-6">
+          ${bloccoKpi}
+          ${bloccoSigle}
+          <div id="spazioMappa"></div>
+          ${bloccoDati}
+          ${bloccoNote}
+          ${bloccoLink}
+        </div>
+      </div>`;
+
+      const btn = document.getElementById('btnSigle');
+      if (btn) btn.addEventListener('click', () => document.getElementById('spiegaSigle').classList.toggle('hidden'));
+    }
+    /* impianti dello stesso luogo, in ordine di anno */
+    function disegnaStoriaLocalita() {
+      const stessa = IMPIANTI.filter((x) => x.luogo === impianto.luogo);
+      if (stessa.length < 2) return;
+      stessa.sort((a, b) => (a.da || 9999) - (b.da || 9999) || String(a.nome).localeCompare(String(b.nome), 'it'));
+
+      document.getElementById('sezioneLocalita').classList.remove('hidden');
+      document.getElementById('sottotitoloLocalita').textContent =
+        `${stessa.length} impianti in archivio per ${impianto.luogo}${impianto.pr ? ` (${impianto.pr})` : ''}`;
+      document.getElementById('storiaLocalita').innerHTML = stessa
+        .map((x) => {
+          const attuale = x.id === impianto.id;
+          return `<a href="${LB.linkImpianto(x.id)}" class="lift-card flex items-start justify-between gap-3 bg-white border ${
+            attuale ? 'border-[#0F4C81] ring-1 ring-[#0F4C81]/30' : 'border-slate-200'
+          } rounded-xl px-4 py-3">
+            <div class="min-w-0">
+              <div class="flex items-baseline gap-2">
+                <span class="font-mono text-xs font-semibold text-[#0F4C81]">${x.da || '—'}</span>
+                <span class="font-semibold text-slate-900 text-sm leading-snug">${LB.esc(x.nome || 'Senza nome')}</span>
+              </div>
+              <div class="text-xs text-slate-500 font-mono mt-0.5">${LB.esc([x.tipo, x.costr, LB.anni(x)].filter(Boolean).join(' • '))}</div>
+            </div>
+            <div class="shrink-0">${LB.badgeStato(x.gruppo)}</div>
+          </a>`;
+        })
+        .join('');
+    }
+
+    /* impianti dello stesso comprensorio, esclusa la località corrente */
+    function disegnaVicini() {
+      if (!impianto.comp) return;
+      const vicini = IMPIANTI.filter((x) => x.comp === impianto.comp && x.luogo !== impianto.luogo);
+      if (!vicini.length) return;
+      vicini.sort((a, b) => String(a.luogo).localeCompare(String(b.luogo), 'it') || (b.da || 0) - (a.da || 0));
+
+      const mostrati = vicini.slice(0, 12);
+      document.getElementById('sezioneVicini').classList.remove('hidden');
+      document.getElementById('sottotitoloVicini').innerHTML =
+        `${vicini.length} impianti in archivio nel comprensorio ${LB.esc(impianto.comp)}` +
+        (vicini.length > mostrati.length
+          ? ` — <a class="text-[#0F4C81] font-semibold hover:underline" href="${LB.linkComprensorio(impianto.comp)}">vedi tutti</a>`
+          : '');
+      document.getElementById('impiantiVicini').innerHTML = mostrati
+        .map(
+          (x) => `<a href="${LB.linkImpianto(x.id)}" class="lift-card block bg-white border border-slate-200 rounded-xl px-4 py-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-900 text-sm leading-snug">${LB.esc(x.nome || 'Senza nome')}</div>
+                <div class="text-xs text-slate-500 mt-0.5">${LB.esc(x.luogo)}${x.tipo ? ` • <span class="font-mono">${LB.esc(x.tipo)}</span>` : ''}</div>
+              </div>
+              <div class="shrink-0">${LB.badgeStato(x.gruppo)}</div>
+            </div>
+          </a>`
+        )
+        .join('');
+    }
+
+    /* mappa: solo se l'impianto ha coordinate */
+    function disegnaMappa() {
+      const coord = typeof COORDINATE !== 'undefined' ? COORDINATE[impianto.id] : null;
+      const spazio = document.getElementById('spazioMappa');
+      if (!coord || coord.length !== 2) {
+        if (spazio) spazio.remove();
+        return;
+      }
+      spazio.innerHTML = `<h2 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-2.5">Posizione</h2>
+        <div id="mappa" class="h-72 rounded-xl border border-slate-200 overflow-hidden"></div>`;
+
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(css);
+
+      const script = document.createElement('script');
+      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      script.onload = () => {
+        const mappa = L.map('mappa').setView([coord[0], coord[1]], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 18,
+          attribution: '&copy; OpenStreetMap',
+        }).addTo(mappa);
+        L.marker([coord[0], coord[1]]).addTo(mappa).bindPopup(LB.esc(impianto.nome));
+      };
+      document.body.appendChild(script);
+    }
+  </script>
+</body>
+</html>
